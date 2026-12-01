@@ -79,8 +79,14 @@ namespace EspritSolidFixture
                     return;
                 }
 
+                Esprit.Solid importedPart = null;
+                bool selectImportedPart = false;
+                if (document.Solids.Count == 0)
+                    importedPart = ImportPartIntoEmptyDocument(document,
+                        out selectImportedPart);
+
                 ActivatePartView();
-                ShowSelectionDialog();
+                ShowSelectionDialog(importedPart, selectImportedPart);
             }
             catch (Exception ex)
             {
@@ -91,6 +97,60 @@ namespace EspritSolidFixture
                     Localization.T("Preparación de utillaje"),
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private Esprit.Solid ImportPartIntoEmptyDocument(Esprit.Document document,
+            out bool selectImportedPart)
+        {
+            selectImportedPart = false;
+            var owner = new EspritWindowOwner(new IntPtr(Convert.ToInt64(_app.HWND)));
+            DialogResult answer = MessageBox.Show(owner,
+                Localization.T("El documento no contiene ningún sólido.\r\n\r\n" +
+                    "¿Desea importar ahora el archivo de la pieza?"),
+                Localization.T("Preparación de utillaje"), MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information, MessageBoxDefaultButton.Button1);
+            if (answer != DialogResult.Yes) return null;
+
+            using (var dialog = new OpenFileDialog
+            {
+                Title = Localization.T("Seleccionar archivo de pieza"),
+                Filter = Localization.T(
+                    "Archivos CAD compatibles|*.x_t;*.x_b;*.step;*.stp;*.iges;*.igs;*.sat;*.sldprt;*.prt;*.jt;*.stl|Todos los archivos (*.*)|*.*"),
+                CheckFileExists = true,
+                CheckPathExists = true,
+                Multiselect = false,
+                RestoreDirectory = true
+            })
+            {
+                if (dialog.ShowDialog(owner) != DialogResult.OK) return null;
+                try
+                {
+                    document.MergeFile2(dialog.FileName, false);
+                    document.Refresh();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(owner,
+                        Localization.T("No se pudo importar el archivo de pieza:\r\n") +
+                        Localization.T(ex.Message),
+                        Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                    return null;
+                }
+            }
+
+            if (document.Solids.Count == 1) return document.Solids[1];
+            if (document.Solids.Count > 1)
+            {
+                selectImportedPart = true;
+                return null;
+            }
+
+            MessageBox.Show(owner,
+                Localization.T("El archivo seleccionado no contiene ningún sólido válido."),
+                Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return null;
         }
 
         private bool EnsureMachine(Esprit.Document document)
@@ -173,7 +233,8 @@ namespace EspritSolidFixture
             catch (Exception ex) { Log("No se pudo activar la vista de pieza: " + ex.Message); }
         }
 
-        private void ShowSelectionDialog()
+        private void ShowSelectionDialog(Esprit.Solid initialPart = null,
+            bool selectPart = false)
         {
             if (_app.Document == null) return;
             if (_dialog != null && !_dialog.IsDisposed)
@@ -201,10 +262,11 @@ namespace EspritSolidFixture
                 _dialog = null;
             }
 
-            _dialog = new FixturePreparationDialog(_app);
+            _dialog = new FixturePreparationDialog(_app, initialPart);
             _dialog.FormClosed += DialogOnFormClosed;
             _dialog.Show(new EspritWindowOwner(new IntPtr(Convert.ToInt64(_app.HWND))));
             _dialog.PositionAtOwnerTopLeft(new IntPtr(Convert.ToInt64(_app.HWND)));
+            if (selectPart) _dialog.BeginPartSelection();
         }
 
         private void DialogOnFormClosed(object sender, FormClosedEventArgs e)

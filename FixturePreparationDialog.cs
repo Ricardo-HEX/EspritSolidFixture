@@ -117,7 +117,7 @@ namespace EspritSolidFixture
         private double _manualZeroZ;
         private readonly bool _initializing = true;
 
-        public FixturePreparationDialog(Esprit.Application app)
+        public FixturePreparationDialog(Esprit.Application app, Esprit.Solid initialPart = null)
         {
             _app = app;
             Text = "Preparación de utillaje";
@@ -1063,11 +1063,20 @@ namespace EspritSolidFixture
             AcceptButton = _accept;
             CancelButton = cancel;
 
+            if (initialPart != null)
+                _part = SolidChoice.FromSolid(initialPart);
+
             _initializing = false;
             Localization.Apply(this);
             UpdateStockModeUi();
             RefreshState();
 
+        }
+
+        public void BeginPartSelection()
+        {
+            ActivateSolidSelection(SelectionRole.Part);
+            _hint.Text = "El archivo contiene varios sólidos. Seleccione el sólido de pieza.";
         }
 
         public void PositionAtOwnerTopLeft(IntPtr ownerHandle)
@@ -1103,11 +1112,12 @@ namespace EspritSolidFixture
 
         private Control SelectionRow(Control selectionBox, SelectionRole role)
         {
+            bool includeImport = role == SelectionRole.Part;
             var row = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
                 Height = selectionBox.Height,
-                ColumnCount = 2,
+                ColumnCount = includeImport ? 3 : 2,
                 // Todas las filas siguen la misma retícula que las cabeceras,
                 // botones y árbol; la separación se controla fuera del borde.
                 Margin = new Padding(0),
@@ -1116,6 +1126,8 @@ namespace EspritSolidFixture
             };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 32));
+            if (includeImport)
+                row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 32));
 
             selectionBox.Dock = DockStyle.Fill;
             selectionBox.Margin = new Padding(0, 0, 4, 0);
@@ -1151,8 +1163,78 @@ namespace EspritSolidFixture
 
             row.Controls.Add(selectionBox, 0, 0);
             row.Controls.Add(arrow, 1, 0);
+            if (includeImport)
+            {
+                var import = NativeBrowseButton("Importar archivo de pieza");
+                import.Image = CreateFolderBrowseIcon();
+                import.Margin = new Padding(2, 1, 0, 0);
+                import.Dock = DockStyle.None;
+                import.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                import.Size = new Size(26, 26);
+                import.Click += BrowsePartFile;
+                row.Controls.Add(import, 2, 0);
+            }
             _selectionButtons[role] = arrow;
             return row;
+        }
+
+        private void BrowsePartFile(object sender, EventArgs e)
+        {
+            PrepareForExtensionCommand();
+            using (var dialog = new OpenFileDialog
+            {
+                Title = Localization.T("Seleccionar archivo de pieza"),
+                Filter = Localization.T(
+                    "Archivos CAD compatibles|*.x_t;*.x_b;*.step;*.stp;*.iges;*.igs;*.sat;*.sldprt;*.prt;*.jt;*.stl|Todos los archivos (*.*)|*.*"),
+                CheckFileExists = true,
+                CheckPathExists = true,
+                Multiselect = false,
+                RestoreDirectory = true
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                Esprit.Document document = (Esprit.Document)_app.Document;
+                var existingKeys = new HashSet<string>();
+                for (int index = 1; index <= document.Solids.Count; index++)
+                    existingKeys.Add(Convert.ToString(document.Solids[index].Key));
+
+                try
+                {
+                    document.MergeFile2(dialog.FileName, false);
+                    document.Refresh();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this,
+                        Localization.T("No se pudo importar el archivo de pieza:\r\n") +
+                        Localization.T(ex.Message), Text, MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                    return;
+                }
+
+                var imported = new List<Esprit.Solid>();
+                for (int index = 1; index <= document.Solids.Count; index++)
+                {
+                    Esprit.Solid solid = document.Solids[index];
+                    if (!existingKeys.Contains(Convert.ToString(solid.Key))) imported.Add(solid);
+                }
+
+                if (imported.Count == 1)
+                {
+                    _part = SolidChoice.FromSolid(imported[0]);
+                    RefreshState();
+                    return;
+                }
+                if (imported.Count > 1)
+                {
+                    BeginPartSelection();
+                    return;
+                }
+
+                MessageBox.Show(this,
+                    Localization.T("El archivo seleccionado no contiene ningún sólido válido."),
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private Button TreeActionButton(string text, EventHandler click)

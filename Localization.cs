@@ -107,6 +107,18 @@ namespace EspritSolidFixture
                 ["Máquina"] = "Machine",
                 ["Abra o cree primero un documento ESPRIT."] =
                     "Open or create an ESPRIT document first.",
+                ["El documento no contiene ningún sólido.\r\n\r\n¿Desea importar ahora el archivo de la pieza?"] =
+                    "The document does not contain any solids.\r\n\r\nWould you like to import the part file now?",
+                ["Seleccionar archivo de pieza"] = "Select part file",
+                ["Importar archivo de pieza"] = "Import part file",
+                ["Archivos CAD compatibles|*.x_t;*.x_b;*.step;*.stp;*.iges;*.igs;*.sat;*.sldprt;*.prt;*.jt;*.stl|Todos los archivos (*.*)|*.*"] =
+                    "Compatible CAD files|*.x_t;*.x_b;*.step;*.stp;*.iges;*.igs;*.sat;*.sldprt;*.prt;*.jt;*.stl|All files (*.*)|*.*",
+                ["No se pudo importar el archivo de pieza:\r\n"] =
+                    "Unable to import the part file:\r\n",
+                ["El archivo seleccionado no contiene ningún sólido válido."] =
+                    "The selected file does not contain a valid solid.",
+                ["El archivo contiene varios sólidos. Seleccione el sólido de pieza."] =
+                    "The file contains multiple solids. Select the part solid.",
                 ["No se pudo abrir la preparación de utillaje:\r\n"] =
                     "Unable to open Fixture Preparation:\r\n",
                 ["Seleccione una máquina en el árbol de montaje."] =
