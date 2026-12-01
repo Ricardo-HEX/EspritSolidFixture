@@ -513,6 +513,11 @@ namespace EspritSolidFixture
                         if (selectedAdaptors.Count == 0)
                             throw new InvalidOperationException(
                                 "Seleccione al menos un punto de montaje para las garras.");
+                        if (element.ReverseClampingDirection)
+                        {
+                            step = "aplicar la dirección inversa de apriete";
+                            topFixture.ReverseJawsDirection = true;
+                        }
                         // ESPRIT carga el GDML de garras una sola vez y devuelve una
                         // instancia por cada punto de montaje del accesorio. Crear la
                         // misma garra repetidamente con AddJaw deja referencias COM no
@@ -527,8 +532,6 @@ namespace EspritSolidFixture
                         if (selectedAdaptors.Any(index => index < 1 || index > addedJaws.Length))
                             throw new InvalidOperationException(
                                 "El accesorio no dispone de todos los puntos de montaje seleccionados.");
-                        step = "aplicar la dirección de apriete del conjunto de garras";
-                        topFixture.ReverseJawsDirection = element.ReverseClampingDirection;
                         for (int index = addedJaws.Length; index >= 1; index--)
                         {
                             if (!selectedAdaptors.Contains(index))

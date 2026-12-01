@@ -211,6 +211,8 @@ namespace EspritSolidFixture
                     "ESPRIT did not find compatible jaw mounting points.",
                 ["El accesorio no dispone de todos los puntos de montaje seleccionados."] =
                     "The accessory does not contain all selected mounting points.",
+                ["aplicar la dirección inversa de apriete"] =
+                    "apply the reversed clamping direction",
                 ["No se encontró el archivo GDML de las garras."] =
                     "The jaw GDML file was not found.",
                 ["No se pudo medir la altura de las garras desde su plano de montaje: "] =

@@ -1685,22 +1685,22 @@ namespace EspritSolidFixture
             using (var topFace = new SolidBrush(Color.FromArgb(203, 213, 218)))
             using (var edge = new Pen(Color.FromArgb(78, 96, 105), 1.1F))
             using (var detail = new Pen(Color.FromArgb(85, 111, 123), 1F))
-            using (var marker = new SolidBrush(Color.FromArgb(0, 120, 184)))
+            using (var grip = new Pen(Color.FromArgb(78, 96, 105), 1.1F))
             {
                 graphics.FillRectangle(body, left, top, width, height);
                 graphics.FillRectangle(topFace, left + 3, top + 3, width - 6, height - 8);
                 graphics.DrawRectangle(edge, left, top, width, height);
-                float toothY = upper ? top + height - 4F : top + 4F;
-                for (float x = left + 7F; x < left + width - 6F; x += 7F)
-                {
-                    float direction = upper ? -1F : 1F;
-                    graphics.DrawLine(detail, x, toothY, x + 3F,
-                        toothY + direction * 3F);
-                }
-                graphics.DrawEllipse(detail, centerX - 25F, centerY - 5F, 10F, 10F);
-                graphics.DrawEllipse(detail, centerX + 15F, centerY - 5F, 10F, 10F);
-                float markerX = rotate180 ? left + width - 10F : left + 5F;
-                graphics.FillRectangle(marker, markerX, top + 5F, 5F, 9F);
+                bool gripAtBottom = rotate180 ? !upper : upper;
+                float gripY = gripAtBottom ? top + height - 5F : top + 5F;
+                grip.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
+                graphics.DrawLine(grip, left + 7F, gripY, left + width - 7F, gripY);
+
+                // Los taladros están desplazados hacia el lado opuesto de la cara
+                // de apriete. Al girar la garra 180° sobre Z cambian visualmente
+                // de lado, haciendo evidente la orientación seleccionada.
+                float holeY = gripAtBottom ? top + height * 0.34F : top + height * 0.66F;
+                graphics.DrawEllipse(detail, centerX - 27F, holeY - 5F, 10F, 10F);
+                graphics.DrawEllipse(detail, centerX + 17F, holeY - 5F, 10F, 10F);
             }
         }
 
