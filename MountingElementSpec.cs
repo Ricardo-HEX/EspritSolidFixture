@@ -23,6 +23,7 @@ namespace EspritSolidFixture
         public string FileName { get; }
         public string ParentAccessoryFile { get; }
         public List<int> JawAdapterIndices { get; }
-        public bool ReverseJaws { get; set; }
+        public bool RotateJaws180Z { get; set; }
+        public bool ReverseClampingDirection { get; set; }
     }
 }

@@ -52,6 +52,8 @@ namespace EspritSolidFixture
         private readonly RadioButton _jawOuterPair;
         private readonly RadioButton _jawNormal;
         private readonly RadioButton _jawReversed;
+        private readonly RadioButton _jawClampInward;
+        private readonly RadioButton _jawClampOutward;
         private readonly Control _mountingFaceSection;
         private readonly Control _mountingChoices;
         private readonly Control _destinationSection;
@@ -108,8 +110,6 @@ namespace EspritSolidFixture
         private string _newMachinePath;
         private string _mountingMachinePath;
         private bool _hasManualZero;
-        private string _jawPreviewFile;
-        private List<PointF> _jawGeometryPreview = new List<PointF>();
         private double _manualZeroX;
         private double _manualZeroY;
         private double _manualZeroZ;
@@ -821,10 +821,12 @@ namespace EspritSolidFixture
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 4,
+                RowCount = 6,
                 Margin = new Padding(9, 0, 0, 3),
                 Padding = new Padding(0)
             };
+            jawOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            jawOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             jawOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             jawOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             jawOptions.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
@@ -867,16 +869,38 @@ namespace EspritSolidFixture
             directionChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             directionChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             _jawNormal = CompactChoice("Normal", true);
-            _jawReversed = CompactChoice("Invertida", false);
+            _jawReversed = CompactChoice("Giro Z 180°", false);
             _jawNormal.CheckedChanged += JawConfigurationChanged;
             _jawReversed.CheckedChanged += JawConfigurationChanged;
             directionChoices.Controls.Add(_jawNormal, 0, 0);
             directionChoices.Controls.Add(_jawReversed, 1, 0);
             jawOptions.Controls.Add(directionChoices, 0, 3);
+            jawOptions.Controls.Add(new Label
+            {
+                Text = "Dirección de apriete",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.BottomLeft
+            }, 0, 4);
+            var clampingChoices = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            clampingChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            clampingChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _jawClampInward = CompactChoice("Hacia dentro", true);
+            _jawClampOutward = CompactChoice("Hacia fuera", false);
+            _jawClampInward.CheckedChanged += JawConfigurationChanged;
+            _jawClampOutward.CheckedChanged += JawConfigurationChanged;
+            clampingChoices.Controls.Add(_jawClampInward, 0, 0);
+            clampingChoices.Controls.Add(_jawClampOutward, 1, 0);
+            jawOptions.Controls.Add(clampingChoices, 0, 5);
             jawLayout.Controls.Add(jawOptions, 1, 0);
             var previewHint = new Label
             {
-                Text = "Geometría real · Vista superior · Solo previsualización",
+                Text = "Esquema superior · Solo previsualización",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Color.FromArgb(78, 86, 92),
@@ -1387,6 +1411,7 @@ namespace EspritSolidFixture
                     MountingElementType.Jaws, path, parentAccessory));
                 _jawInnerPair.Checked = true;
                 _jawNormal.Checked = true;
+                _jawClampInward.Checked = true;
                 UpdateJawConfigurationControls();
                 RefreshState();
             }));
@@ -1549,11 +1574,14 @@ namespace EspritSolidFixture
                 jaws.JawAdapterIndices.Add(1);
                 jaws.JawAdapterIndices.Add(2);
             }
-            jaws.ReverseJaws = _jawReversed.Checked;
+            jaws.RotateJaws180Z = _jawReversed.Checked;
+            jaws.ReverseClampingDirection = _jawClampOutward.Checked;
             StyleMountingChoice(_jawInnerPair);
             StyleMountingChoice(_jawOuterPair);
             StyleMountingChoice(_jawNormal);
             StyleMountingChoice(_jawReversed);
+            StyleMountingChoice(_jawClampInward);
+            StyleMountingChoice(_jawClampOutward);
             _jawPreview.Invalidate();
             UpdateWorkZeroSummary();
         }
@@ -1565,15 +1593,7 @@ namespace EspritSolidFixture
             _jawConfigurationPanel.Visible = visible;
             if (!visible)
             {
-                _jawPreviewFile = null;
-                _jawGeometryPreview.Clear();
                 return;
-            }
-            if (!string.Equals(_jawPreviewFile, jaws.FileName,
-                StringComparison.OrdinalIgnoreCase))
-            {
-                _jawPreviewFile = jaws.FileName;
-                _jawGeometryPreview = EspritSetupAssembler.ReadGdmlTopView(jaws.FileName);
             }
             List<JawMountPoint> points = ReadJawMountPoints(jaws.ParentAccessoryFile);
             bool hasOuterPair = points.Count >= 4;
@@ -1590,7 +1610,8 @@ namespace EspritSolidFixture
             if (points.Count == 0)
             {
                 using (var text = new SolidBrush(Color.FromArgb(88, 96, 103)))
-                    e.Graphics.DrawString("No se encontraron puntos de montaje.", Font,
+                    e.Graphics.DrawString(Localization.T(
+                        "No se encontraron puntos de montaje."), Font,
                         text, new RectangleF(8, 8, _jawPreview.Width - 16, 40));
                 return;
             }
@@ -1617,9 +1638,11 @@ namespace EspritSolidFixture
             float upperY = centerY - separation;
             float lowerY = centerY + separation;
             DrawJawGeometry(e.Graphics, centerX, upperY, jawWidth, jawHeight,
-                !jaws.ReverseJaws);
+                jaws.RotateJaws180Z, true);
             DrawJawGeometry(e.Graphics, centerX, lowerY, jawWidth, jawHeight,
-                jaws.ReverseJaws);
+                jaws.RotateJaws180Z, false);
+            DrawClampingDirection(e.Graphics, area, upperY, lowerY,
+                jaws.ReverseClampingDirection);
 
             int first = outerPair ? 3 : 1;
             DrawJawNumber(e.Graphics, centerX - jawWidth / 2F - 12F, upperY,
@@ -1632,11 +1655,9 @@ namespace EspritSolidFixture
             DrawJawNumber(e.Graphics, area.Right - 12F, centerY + 10F,
                 otherFirst + 1, false);
 
-            string viewText = _jawGeometryPreview.Count > 0
-                ? "Vista superior de las garras"
-                : "Vista simplificada";
             using (var caption = new SolidBrush(Color.FromArgb(70, 79, 84)))
-                e.Graphics.DrawString(viewText, Font, caption, area.Left, 2);
+                e.Graphics.DrawString(Localization.T("Vista superior de las garras"), Font,
+                    caption, area.Left, 2);
         }
 
         private void DrawJawNumber(Graphics graphics, float x, float y, int number,
@@ -1656,46 +1677,46 @@ namespace EspritSolidFixture
         }
 
         private void DrawJawGeometry(Graphics graphics, float centerX, float centerY,
-            float width, float height, bool rotate180)
+            float width, float height, bool rotate180, bool upper)
         {
-            if (_jawGeometryPreview.Count == 0)
+            float left = centerX - width / 2F;
+            float top = centerY - height / 2F;
+            using (var body = new SolidBrush(Color.FromArgb(166, 181, 188)))
+            using (var topFace = new SolidBrush(Color.FromArgb(203, 213, 218)))
+            using (var edge = new Pen(Color.FromArgb(78, 96, 105), 1.1F))
+            using (var detail = new Pen(Color.FromArgb(85, 111, 123), 1F))
+            using (var marker = new SolidBrush(Color.FromArgb(0, 120, 184)))
             {
-                using (var jaw = new SolidBrush(Color.FromArgb(180, 196, 204)))
-                using (var edge = new Pen(Color.FromArgb(78, 105, 117)))
+                graphics.FillRectangle(body, left, top, width, height);
+                graphics.FillRectangle(topFace, left + 3, top + 3, width - 6, height - 8);
+                graphics.DrawRectangle(edge, left, top, width, height);
+                float toothY = upper ? top + height - 4F : top + 4F;
+                for (float x = left + 7F; x < left + width - 6F; x += 7F)
                 {
-                    graphics.FillRectangle(jaw, centerX - width / 2F,
-                        centerY - height / 2F, width, height);
-                    graphics.DrawRectangle(edge, centerX - width / 2F,
-                        centerY - height / 2F, width, height);
+                    float direction = upper ? -1F : 1F;
+                    graphics.DrawLine(detail, x, toothY, x + 3F,
+                        toothY + direction * 3F);
                 }
-                return;
-            }
-
-            float minX = _jawGeometryPreview.Min(point => point.X);
-            float maxX = _jawGeometryPreview.Max(point => point.X);
-            float minY = _jawGeometryPreview.Min(point => point.Y);
-            float maxY = _jawGeometryPreview.Max(point => point.Y);
-            float rangeX = Math.Max(0.001F, maxX - minX);
-            float rangeY = Math.Max(0.001F, maxY - minY);
-            float geometryCenterX = (minX + maxX) / 2F;
-            float geometryCenterY = (minY + maxY) / 2F;
-            float geometryScale = Math.Min(width / rangeX, height / rangeY);
-            using (var shadow = new SolidBrush(Color.FromArgb(205, 104, 128, 139)))
-            using (var pointBrush = new SolidBrush(Color.FromArgb(220, 54, 102, 123)))
-            {
-                graphics.FillRectangle(shadow, centerX - width / 2F,
-                    centerY - height / 2F, width, height);
-                foreach (PointF point in _jawGeometryPreview)
-                {
-                    float dx = (point.X - geometryCenterX) * geometryScale;
-                    float dy = (point.Y - geometryCenterY) * geometryScale;
-                    if (rotate180) { dx = -dx; dy = -dy; }
-                    graphics.FillRectangle(pointBrush, centerX + dx - 0.7F,
-                        centerY - dy - 0.7F, 1.4F, 1.4F);
-                }
+                graphics.DrawEllipse(detail, centerX - 25F, centerY - 5F, 10F, 10F);
+                graphics.DrawEllipse(detail, centerX + 15F, centerY - 5F, 10F, 10F);
+                float markerX = rotate180 ? left + width - 10F : left + 5F;
+                graphics.FillRectangle(marker, markerX, top + 5F, 5F, 9F);
             }
         }
 
+        private static void DrawClampingDirection(Graphics graphics, RectangleF area,
+            float upperY, float lowerY, bool outward)
+        {
+            float x = area.Right - 29F;
+            using (var pen = new Pen(Color.FromArgb(78, 156, 52), 2F))
+            {
+                pen.CustomEndCap = new System.Drawing.Drawing2D.AdjustableArrowCap(3F, 4F);
+                float upperEnd = outward ? upperY - 18F : upperY + 18F;
+                float lowerEnd = outward ? lowerY + 18F : lowerY - 18F;
+                graphics.DrawLine(pen, x, upperY, x, upperEnd);
+                graphics.DrawLine(pen, x, lowerY, x, lowerEnd);
+            }
+        }
         private static List<JawMountPoint> ReadJawMountPoints(string fixtureFile)
         {
             var result = new List<JawMountPoint>();
@@ -1737,9 +1758,9 @@ namespace EspritSolidFixture
                 new TableLayoutPanelCellPosition(hasJaws ? 2 : 0, 0));
             _zeroOptions.SetColumnSpan(_createWorkPlane, hasJaws ? 1 : 3);
             _zeroEditorLayout.RowStyles[1].Height = manual ? 42 : 0;
-            _zeroEditorLayout.RowStyles[3].Height = hasJaws ? 205 : 0;
+            _zeroEditorLayout.RowStyles[3].Height = hasJaws ? 265 : 0;
             _zeroEditorPanel.Height = 16 + 38 + (manual ? 42 : 0) + 40 +
-                                      (hasJaws ? 205 : 0) + 38;
+                                      (hasJaws ? 265 : 0) + 38;
         }
 
         private void UpdateWorkZeroSummary(string zeroText = null,
@@ -1765,7 +1786,9 @@ namespace EspritSolidFixture
                     jawSummary += jaws.JawAdapterIndices.Contains(3)
                         ? "  •  Par exterior 3–4"
                         : "  •  Par interior 1–2";
-                if (jaws?.ReverseJaws == true) jawSummary += "  •  Invertidas";
+                if (jaws?.RotateJaws180Z == true) jawSummary += "  •  Giro Z 180°";
+                if (jaws?.ReverseClampingDirection == true)
+                    jawSummary += "  •  Apriete hacia fuera";
                 if (!string.IsNullOrWhiteSpace(jawSummary))
                     summary += Environment.NewLine + jawSummary;
             }

@@ -71,7 +71,12 @@ namespace EspritSolidFixture
                 ["Exterior 3–4"] = "Outer 3–4",
                 ["Orientación"] = "Orientation",
                 ["Normal"] = "Normal",
-                ["Invertida"] = "Reversed",
+                ["Giro Z 180°"] = "Rotate Z 180°",
+                ["Dirección de apriete"] = "Clamping direction",
+                ["Hacia dentro"] = "Inward",
+                ["Hacia fuera"] = "Outward",
+                ["Esquema superior · Solo previsualización"] =
+                    "Top-view diagram · Preview only",
                 ["Geometría real · Vista superior · Solo previsualización"] =
                     "Actual geometry · Top view · Preview only",
                 ["Vista superior de las garras"] = "Jaw top view",
@@ -254,6 +259,8 @@ namespace EspritSolidFixture
                 .Replace("  •  Par interior 1–2", "  •  Inner pair 1–2")
                 .Replace("  •  Par exterior 3–4", "  •  Outer pair 3–4")
                 .Replace("  •  Invertidas", "  •  Reversed")
+                .Replace("  •  Giro Z 180°", "  •  Rotate Z 180°")
+                .Replace("  •  Apriete hacia fuera", "  •  Outward clamping")
                 .Replace("Amarre ", "Clamping ")
                 .Replace("Cero automático", "Automatic offset")
                 .Replace("No se pudo ", "Unable to ")
