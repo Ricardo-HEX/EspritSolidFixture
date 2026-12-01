@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dita>
+  <topic id="EspritSolidFixture.CreateFixture">
+    <title id="EspritSolidFixture.CreateFixture.title">Fixture Preparation</title>
+    <abstract id="EspritSolidFixture.CreateFixture.abstract">
+      <shortdesc>Prepares the part, stock, and all elements required to create the complete machine mounting assembly.</shortdesc>
+      <p>Adds accessories, jaw sets, and fixtures created from CAD solids, arranging them in the correct order through the mounting tree.</p>
+      <p>The mounting assembly can be applied to the main setup, used to create the next phase in a new setup, or generated as an independent ESPRIT file with another machine.</p>
+      <image placement="break" href="Assets/EspritSolidFixture.Tooltip.png"/>
+    </abstract>
+  </topic>
+</dita>

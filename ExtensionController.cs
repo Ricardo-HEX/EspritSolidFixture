@@ -25,6 +25,7 @@ namespace EspritSolidFixture
         public ExtensionController(Esprit.Application app)
         {
             _app = app;
+            Localization.Initialize(app.Lcid);
             _ribbon = (IRibbon)app.Ribbon;
             _icon = LoadFixtureIcon();
             _ribbon.OnButtonClick += OnButtonClick;
@@ -51,7 +52,8 @@ namespace EspritSolidFixture
                 if (_homeItems == null) return;
 
                 if (!_homeItems.Contains(ButtonKey))
-                    _homeItems.AddButton(ButtonKey, "Preparación de utillaje", true, _icon);
+                    _homeItems.AddButton(ButtonKey,
+                        Localization.T("Preparación de utillaje"), true, _icon);
 
                 LoadTooltips();
                 _startupTimer.Stop();
@@ -78,9 +80,9 @@ namespace EspritSolidFixture
 
             var owner = new EspritWindowOwner(new IntPtr(Convert.ToInt64(_app.HWND)));
             DialogResult answer = MessageBox.Show(owner,
-                "El documento no contiene una máquina.\r\n\r\n" +
-                "¿Desea seleccionar y montar una máquina ahora?",
-                "Preparación de utillaje", MessageBoxButtons.YesNo,
+                Localization.T("El documento no contiene una máquina.\r\n\r\n" +
+                    "¿Desea seleccionar y montar una máquina ahora?"),
+                Localization.T("Preparación de utillaje"), MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
             if (answer != DialogResult.Yes) return false;
 
@@ -94,8 +96,9 @@ namespace EspritSolidFixture
 
             using (var dialog = new OpenFileDialog
             {
-                Title = "Seleccionar máquina de ESPRIT",
-                Filter = "Máquinas ESPRIT (*.mprj)|*.mprj|Todos los archivos (*.*)|*.*",
+                Title = Localization.T("Seleccionar máquina de ESPRIT"),
+                Filter = Localization.T(
+                    "Máquinas ESPRIT (*.mprj)|*.mprj|Todos los archivos (*.*)|*.*"),
                 InitialDirectory = Directory.Exists(machineFolder) ? machineFolder : string.Empty,
                 CheckFileExists = true,
                 CheckPathExists = true,
@@ -117,8 +120,9 @@ namespace EspritSolidFixture
                 {
                     try { setup.CancelEdit(); } catch { }
                     MessageBox.Show(owner,
-                        "No se pudo montar la máquina seleccionada:\r\n" + ex.Message,
-                        "Preparación de utillaje", MessageBoxButtons.OK,
+                        Localization.T("No se pudo montar la máquina seleccionada:\r\n") +
+                        Localization.T(ex.Message),
+                        Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return false;
                 }
@@ -126,8 +130,9 @@ namespace EspritSolidFixture
 
             if (EspritSetupAssembler.HasMachine(document)) return true;
             MessageBox.Show(owner,
-                "ESPRIT no reconoció el archivo seleccionado como una máquina válida.",
-                "Preparación de utillaje", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Localization.T("ESPRIT no reconoció el archivo seleccionado como una máquina válida."),
+                Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
             return false;
         }
 
@@ -195,7 +200,10 @@ namespace EspritSolidFixture
             try
             {
                 string folder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-                string file = Path.Combine(folder ?? string.Empty, "EspritSolidFixture.Tooltips.xml");
+                string file = Path.Combine(folder ?? string.Empty,
+                    Localization.IsEnglish
+                        ? "EspritSolidFixture.Tooltips.en.xml"
+                        : "EspritSolidFixture.Tooltips.xml");
                 if (File.Exists(file))
                 {
                     _ribbon.LoadToolTipConfiguration(file);

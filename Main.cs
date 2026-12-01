@@ -9,9 +9,9 @@ namespace EspritSolidFixture
     {
         private ExtensionController _controller;
 
-        public string Name => "Utillaje CAD";
+        public string Name => Localization.T("Utillaje CAD");
         public string Description =>
-            "Prepara la pieza, el bruto y el árbol de utillajes, y crea el montaje completo en ESPRIT.";
+            Localization.T("Prepara la pieza, el bruto y el árbol de utillajes, y crea el montaje completo en ESPRIT.");
         public string Publisher => "Hexagon Custom Solutions";
         public string Url => string.Empty;
 

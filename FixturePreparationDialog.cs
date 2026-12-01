@@ -424,7 +424,8 @@ namespace EspritSolidFixture
                 var button = (Button)s;
                 if (!button.Focused) ShowNativeSelectionButtonBorder(button, false);
             };
-            _toolTip.SetToolTip(_stockBrowse, "Seleccionar un archivo STL");
+            _toolTip.SetToolTip(_stockBrowse,
+                Localization.T("Seleccionar un archivo STL"));
             var stockFileRow = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -576,8 +577,8 @@ namespace EspritSolidFixture
             };
             _combine.FlatAppearance.BorderColor = Color.FromArgb(165, 171, 176);
             _combine.CheckedChanged += (s, e) => StyleCombineButton();
-            _toolTip.SetToolTip(_combine,
-                "Crea un único GDML con todos los sólidos seleccionados.");
+            _toolTip.SetToolTip(_combine, Localization.T(
+                "Crea un único GDML con todos los sólidos seleccionados."));
             fixtureSelectionLayout.Controls.Add(_combine);
 
             _hint = new Label
@@ -741,7 +742,8 @@ namespace EspritSolidFixture
                 var button = (Button)s;
                 if (!button.Focused) ShowNativeSelectionButtonBorder(button, false);
             };
-            _toolTip.SetToolTip(_zeroPick, "Seleccionar el cero en la vista de pieza");
+            _toolTip.SetToolTip(_zeroPick,
+                Localization.T("Seleccionar el cero en la vista de pieza"));
             zeroPointLayout.Controls.Add(_zeroPointText, 0, 0);
             zeroPointLayout.Controls.Add(_zeroPick, 1, 0);
             _zeroPointRow.Controls.Add(zeroPointLayout);
@@ -1030,6 +1032,7 @@ namespace EspritSolidFixture
             CancelButton = cancel;
 
             _initializing = false;
+            Localization.Apply(this);
             UpdateStockModeUi();
             RefreshState();
 
@@ -1111,8 +1114,8 @@ namespace EspritSolidFixture
                     _activeSelectionRole.Value != role || !_solidSelectionMode))
                     ShowNativeSelectionButtonBorder(button, false);
             };
-            _toolTip.SetToolTip(arrow,
-                "Selección individual: elige un sólido completo en la vista");
+            _toolTip.SetToolTip(arrow, Localization.T(
+                "Selección individual: elige un sólido completo en la vista"));
 
             row.Controls.Add(selectionBox, 0, 0);
             row.Controls.Add(arrow, 1, 0);
@@ -1176,7 +1179,7 @@ namespace EspritSolidFixture
             button.Image = image;
             button.ImageAlign = ContentAlignment.MiddleCenter;
             button.Margin = new Padding(0, 0, 4, 0);
-            _toolTip.SetToolTip(button, tooltip);
+            _toolTip.SetToolTip(button, Localization.T(tooltip));
             return button;
         }
 
@@ -1366,7 +1369,8 @@ namespace EspritSolidFixture
             if (!_mountingElements.Any(x => x.Type == MountingElementType.Accessory))
             {
                 MessageBox.Show(this,
-                    "Añada primero la mordaza o el accesorio sobre el que se montarán las garras.",
+                    Localization.T(
+                        "Añada primero la mordaza o el accesorio sobre el que se montarán las garras."),
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -1826,8 +1830,9 @@ namespace EspritSolidFixture
             catch { }
             using (var dialog = new OpenFileDialog
             {
-                Title = title,
-                Filter = "Accesorios ESPRIT (*.gdml)|*.gdml|Todos los archivos (*.*)|*.*",
+                Title = Localization.T(title),
+                Filter = Localization.T(
+                    "Accesorios ESPRIT (*.gdml)|*.gdml|Todos los archivos (*.*)|*.*"),
                 InitialDirectory = Directory.Exists(folder) ? folder : string.Empty,
                 CheckFileExists = true,
                 CheckPathExists = true,
@@ -2082,7 +2087,7 @@ namespace EspritSolidFixture
                 var hovered = (Button)s;
                 if (!hovered.Focused) ShowNativeSelectionButtonBorder(hovered, false);
             };
-            _toolTip.SetToolTip(button, tooltip);
+            _toolTip.SetToolTip(button, Localization.T(tooltip));
             return button;
         }
 
@@ -2098,8 +2103,9 @@ namespace EspritSolidFixture
 
             using (var dialog = new OpenFileDialog
             {
-                Title = "Seleccionar máquina para el nuevo archivo ESPRIT",
-                Filter = "Máquinas ESPRIT (*.mprj)|*.mprj|Todos los archivos (*.*)|*.*",
+                Title = Localization.T("Seleccionar máquina para el nuevo archivo ESPRIT"),
+                Filter = Localization.T(
+                    "Máquinas ESPRIT (*.mprj)|*.mprj|Todos los archivos (*.*)|*.*"),
                 InitialDirectory = Directory.Exists(machineFolder) ? machineFolder : string.Empty,
                 CheckFileExists = true,
                 CheckPathExists = true,
@@ -2122,8 +2128,8 @@ namespace EspritSolidFixture
                 _espritFileName.Text.Trim()));
             using (var dialog = new SaveFileDialog
             {
-                Title = "Guardar nueva fase de ESPRIT",
-                Filter = "Archivos ESPRIT (*.esprit)|*.esprit",
+                Title = Localization.T("Guardar nueva fase de ESPRIT"),
+                Filter = Localization.T("Archivos ESPRIT (*.esprit)|*.esprit"),
                 DefaultExt = "esprit",
                 AddExtension = true,
                 FileName = suggestedName,
@@ -2337,8 +2343,9 @@ namespace EspritSolidFixture
             PrepareForExtensionCommand();
             using (var dialog = new OpenFileDialog
             {
-                Title = "Seleccionar archivo STL para el bruto",
-                Filter = "Archivos STL (*.stl)|*.stl|Todos los archivos (*.*)|*.*",
+                Title = Localization.T("Seleccionar archivo STL para el bruto"),
+                Filter = Localization.T(
+                    "Archivos STL (*.stl)|*.stl|Todos los archivos (*.*)|*.*"),
                 CheckFileExists = true,
                 CheckPathExists = true,
                 Multiselect = false,
@@ -2841,6 +2848,7 @@ namespace EspritSolidFixture
 
         private void SetValidationStatus(string text, bool ready)
         {
+            text = Localization.T(text);
             _validationStatus.Text = text;
             _validationStatus.ForeColor = ready
                 ? Color.FromArgb(63, 132, 46)
@@ -2854,7 +2862,7 @@ namespace EspritSolidFixture
             _mountingTree.BeginUpdate();
             _mountingTree.Nodes.Clear();
 
-            string machineName = "Máquina";
+            string machineName = Localization.T("Máquina");
             string machinePath = _destinationFile.Checked && File.Exists(_newMachinePath)
                 ? _newMachinePath
                 : null;
@@ -2879,7 +2887,7 @@ namespace EspritSolidFixture
             {
                 string label = Path.GetFileNameWithoutExtension(element.FileName);
                 if (element.Type == MountingElementType.Jaws)
-                    label += "  (Garras)";
+                    label += Localization.IsEnglish ? "  (Jaws)" : "  (Garras)";
                 string imageKey = element.Type == MountingElementType.Jaws
                     ? "jaws"
                     : "accessory";
@@ -2896,7 +2904,8 @@ namespace EspritSolidFixture
 
             if (_combine.Checked && _fixtures.Count > 1)
             {
-                TreeNode combined = parent.Nodes.Add("Utillaje CAD combinado");
+                TreeNode combined = parent.Nodes.Add(
+                    Localization.T("Utillaje CAD combinado"));
                 combined.ImageKey = combined.SelectedImageKey = "fixture";
                 combined.ToolTipText = "Utillaje CAD combinado";
                 parent = combined;
@@ -2914,7 +2923,7 @@ namespace EspritSolidFixture
             }
             if (_part != null || HasExistingPart())
             {
-                string partName = _part?.DisplayName ?? "Pieza existente";
+                string partName = _part?.DisplayName ?? Localization.T("Pieza existente");
                 TreeNode partNode = parent.Nodes.Add(partName);
                 partNode.ImageKey = partNode.SelectedImageKey = "part";
                 partNode.ToolTipText = partName;
@@ -3229,7 +3238,7 @@ namespace EspritSolidFixture
         private void ShowStageError(string stage, Exception exception)
         {
             MessageBox.Show(this,
-                "No se pudo " + stage + ":\r\n" + exception.Message,
+                Localization.T("No se pudo " + stage + ":\r\n" + exception.Message),
                 Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
