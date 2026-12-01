@@ -50,6 +50,8 @@ namespace EspritSolidFixture
         private readonly PictureBox _jawPreview;
         private readonly RadioButton _jawInnerPair;
         private readonly RadioButton _jawOuterPair;
+        private readonly RadioButton _jawThirdPair;
+        private readonly TableLayoutPanel _jawPairChoices;
         private readonly RadioButton _jawNormal;
         private readonly RadioButton _jawReversed;
         private readonly RadioButton _jawClampInward;
@@ -153,7 +155,7 @@ namespace EspritSolidFixture
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
                 Padding = new Padding(20, 14, 20, 4),
-                BackColor = Color.White,
+                BackColor = Color.FromArgb(246, 248, 249),
                 AutoScroll = false
             };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -837,22 +839,26 @@ namespace EspritSolidFixture
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.BottomLeft
             }, 0, 0);
-            var pairChoices = new TableLayoutPanel
+            _jawPairChoices = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 2,
+                ColumnCount = 3,
                 Margin = new Padding(0),
                 Padding = new Padding(0)
             };
-            pairChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            pairChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _jawPairChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _jawPairChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _jawPairChoices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 0));
             _jawInnerPair = CompactChoice("Interior 1–2", true);
             _jawOuterPair = CompactChoice("Exterior 3–4", false);
+            _jawThirdPair = CompactChoice("Exterior 5–6", false);
             _jawInnerPair.CheckedChanged += JawConfigurationChanged;
             _jawOuterPair.CheckedChanged += JawConfigurationChanged;
-            pairChoices.Controls.Add(_jawInnerPair, 0, 0);
-            pairChoices.Controls.Add(_jawOuterPair, 1, 0);
-            jawOptions.Controls.Add(pairChoices, 0, 1);
+            _jawThirdPair.CheckedChanged += JawConfigurationChanged;
+            _jawPairChoices.Controls.Add(_jawInnerPair, 0, 0);
+            _jawPairChoices.Controls.Add(_jawOuterPair, 1, 0);
+            _jawPairChoices.Controls.Add(_jawThirdPair, 2, 0);
+            jawOptions.Controls.Add(_jawPairChoices, 0, 1);
             jawOptions.Controls.Add(new Label
             {
                 Text = "Orientación",
@@ -1569,6 +1575,11 @@ namespace EspritSolidFixture
                 jaws.JawAdapterIndices.Add(3);
                 jaws.JawAdapterIndices.Add(4);
             }
+            else if (_jawThirdPair.Checked)
+            {
+                jaws.JawAdapterIndices.Add(5);
+                jaws.JawAdapterIndices.Add(6);
+            }
             else
             {
                 jaws.JawAdapterIndices.Add(1);
@@ -1578,6 +1589,7 @@ namespace EspritSolidFixture
             jaws.ReverseClampingDirection = _jawClampOutward.Checked;
             StyleMountingChoice(_jawInnerPair);
             StyleMountingChoice(_jawOuterPair);
+            StyleMountingChoice(_jawThirdPair);
             StyleMountingChoice(_jawNormal);
             StyleMountingChoice(_jawReversed);
             StyleMountingChoice(_jawClampInward);
@@ -1596,9 +1608,17 @@ namespace EspritSolidFixture
                 return;
             }
             List<JawMountPoint> points = ReadJawMountPoints(jaws.ParentAccessoryFile);
-            bool hasOuterPair = points.Count >= 4;
-            _jawOuterPair.Enabled = hasOuterPair;
-            if (!hasOuterPair && _jawOuterPair.Checked) _jawInnerPair.Checked = true;
+            int pairCount = Math.Max(1, Math.Min(3, points.Count / 2));
+            _jawOuterPair.Visible = _jawOuterPair.Enabled = pairCount >= 2;
+            _jawThirdPair.Visible = _jawThirdPair.Enabled = pairCount >= 3;
+            if (pairCount == 1 && !_jawInnerPair.Checked) _jawInnerPair.Checked = true;
+            if (pairCount == 2 && _jawThirdPair.Checked) _jawOuterPair.Checked = true;
+            _jawPairChoices.ColumnStyles[0].Width = 100F / pairCount;
+            _jawPairChoices.ColumnStyles[1].Width = pairCount >= 2 ? 100F / pairCount : 0F;
+            _jawPairChoices.ColumnStyles[2].Width = pairCount >= 3 ? 100F / pairCount : 0F;
+            _jawInnerPair.Text = pairCount >= 2 ? "Interior 1–2" : "Pareja 1–2";
+            _jawOuterPair.Text = pairCount >= 3 ? "Intermedia 3–4" : "Exterior 3–4";
+            _jawThirdPair.Text = "Exterior 5–6";
             _jawPreview.Invalidate();
         }
 
@@ -1622,8 +1642,8 @@ namespace EspritSolidFixture
             float centerX = area.Left + area.Width / 2F;
             float centerY = area.Top + area.Height / 2F;
 
-            using (var fixture = new SolidBrush(Color.FromArgb(218, 223, 226)))
-            using (var fixtureEdge = new Pen(Color.FromArgb(151, 159, 164)))
+            using (var fixture = new SolidBrush(Color.FromArgb(235, 239, 241)))
+            using (var fixtureEdge = new Pen(Color.FromArgb(166, 175, 180)))
             {
                 var body = new RectangleF(area.Left, area.Top,
                     area.Width, area.Height);
@@ -1631,8 +1651,12 @@ namespace EspritSolidFixture
                 e.Graphics.DrawRectangle(fixtureEdge, body.X, body.Y, body.Width, body.Height);
             }
 
-            bool outerPair = jaws.JawAdapterIndices.Contains(3);
-            float separation = outerPair ? area.Height * 0.32F : area.Height * 0.20F;
+            int first = jaws.JawAdapterIndices.Count > 0
+                ? jaws.JawAdapterIndices.Min()
+                : 1;
+            int pairOrdinal = Math.Max(1, (first + 1) / 2);
+            float separation = area.Height * Math.Min(0.35F,
+                0.17F + pairOrdinal * 0.07F);
             float jawWidth = Math.Min(116F, area.Width * 0.58F);
             float jawHeight = Math.Min(34F, area.Height * 0.27F);
             float upperY = centerY - separation;
@@ -1644,16 +1668,19 @@ namespace EspritSolidFixture
             DrawClampingDirection(e.Graphics, area, upperY, lowerY,
                 jaws.ReverseClampingDirection);
 
-            int first = outerPair ? 3 : 1;
             DrawJawNumber(e.Graphics, centerX - jawWidth / 2F - 12F, upperY,
                 first, true);
             DrawJawNumber(e.Graphics, centerX - jawWidth / 2F - 12F, lowerY,
                 first + 1, true);
-            int otherFirst = outerPair ? 1 : 3;
-            DrawJawNumber(e.Graphics, area.Right - 12F, centerY - 10F,
-                otherFirst, false);
-            DrawJawNumber(e.Graphics, area.Right - 12F, centerY + 10F,
-                otherFirst + 1, false);
+            List<int> available = Enumerable.Range(1, Math.Min(6, points.Count))
+                .Where(index => !jaws.JawAdapterIndices.Contains(index)).ToList();
+            for (int index = 0; index < available.Count; index++)
+            {
+                float badgeY = area.Top + area.Height * (index + 1F) /
+                    (available.Count + 1F);
+                DrawJawNumber(e.Graphics, area.Right - 12F, badgeY,
+                    available[index], false);
+            }
 
             using (var caption = new SolidBrush(Color.FromArgb(70, 79, 84)))
                 e.Graphics.DrawString(Localization.T("Vista superior de las garras"), Font,
@@ -1679,8 +1706,11 @@ namespace EspritSolidFixture
         private void DrawJawGeometry(Graphics graphics, float centerX, float centerY,
             float width, float height, bool rotate180, bool upper)
         {
-            float left = centerX - width / 2F;
-            float top = centerY - height / 2F;
+            System.Drawing.Drawing2D.GraphicsState state = graphics.Save();
+            graphics.TranslateTransform(centerX, centerY);
+            if (!upper) graphics.ScaleTransform(1F, -1F);
+            float left = -width / 2F;
+            float top = -height / 2F;
             using (var body = new SolidBrush(Color.FromArgb(166, 181, 188)))
             using (var topFace = new SolidBrush(Color.FromArgb(203, 213, 218)))
             using (var edge = new Pen(Color.FromArgb(78, 96, 105), 1.1F))
@@ -1690,7 +1720,7 @@ namespace EspritSolidFixture
                 graphics.FillRectangle(body, left, top, width, height);
                 graphics.FillRectangle(topFace, left + 3, top + 3, width - 6, height - 8);
                 graphics.DrawRectangle(edge, left, top, width, height);
-                bool gripAtBottom = rotate180 ? !upper : upper;
+                bool gripAtBottom = !rotate180;
                 float gripY = gripAtBottom ? top + height - 5F : top + 5F;
                 grip.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
                 graphics.DrawLine(grip, left + 7F, gripY, left + width - 7F, gripY);
@@ -1699,9 +1729,10 @@ namespace EspritSolidFixture
                 // de apriete. Al girar la garra 180° sobre Z cambian visualmente
                 // de lado, haciendo evidente la orientación seleccionada.
                 float holeY = gripAtBottom ? top + height * 0.34F : top + height * 0.66F;
-                graphics.DrawEllipse(detail, centerX - 27F, holeY - 5F, 10F, 10F);
-                graphics.DrawEllipse(detail, centerX + 17F, holeY - 5F, 10F, 10F);
+                graphics.DrawEllipse(detail, -27F, holeY - 5F, 10F, 10F);
+                graphics.DrawEllipse(detail, 17F, holeY - 5F, 10F, 10F);
             }
+            graphics.Restore(state);
         }
 
         private static void DrawClampingDirection(Graphics graphics, RectangleF area,
@@ -1783,9 +1814,12 @@ namespace EspritSolidFixture
                         "0.##", CultureInfo.CurrentCulture) + " mm";
                 MountingElementSpec jaws = CurrentJawSpec();
                 if (jaws != null)
-                    jawSummary += jaws.JawAdapterIndices.Contains(3)
-                        ? "  •  Par exterior 3–4"
-                        : "  •  Par interior 1–2";
+                {
+                    int firstJaw = jaws.JawAdapterIndices.Count > 0
+                        ? jaws.JawAdapterIndices.Min()
+                        : 1;
+                    jawSummary += "  •  Pareja " + firstJaw + "–" + (firstJaw + 1);
+                }
                 if (jaws?.RotateJaws180Z == true) jawSummary += "  •  Giro Z 180°";
                 if (jaws?.ReverseClampingDirection == true)
                     jawSummary += "  •  Apriete hacia fuera";

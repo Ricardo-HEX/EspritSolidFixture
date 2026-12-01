@@ -69,6 +69,9 @@ namespace EspritSolidFixture
                 ["Pareja de montaje"] = "Mounting pair",
                 ["Interior 1–2"] = "Inner 1–2",
                 ["Exterior 3–4"] = "Outer 3–4",
+                ["Pareja 1–2"] = "Pair 1–2",
+                ["Intermedia 3–4"] = "Middle 3–4",
+                ["Exterior 5–6"] = "Outer 5–6",
                 ["Orientación"] = "Orientation",
                 ["Normal"] = "Normal",
                 ["Giro Z 180°"] = "Rotate Z 180°",
@@ -260,6 +263,7 @@ namespace EspritSolidFixture
             value = value.Replace(" — Sólido ", " — Solid ")
                 .Replace("  •  Par interior 1–2", "  •  Inner pair 1–2")
                 .Replace("  •  Par exterior 3–4", "  •  Outer pair 3–4")
+                .Replace("  •  Pareja ", "  •  Pair ")
                 .Replace("  •  Invertidas", "  •  Reversed")
                 .Replace("  •  Giro Z 180°", "  •  Rotate Z 180°")
                 .Replace("  •  Apriete hacia fuera", "  •  Outward clamping")
