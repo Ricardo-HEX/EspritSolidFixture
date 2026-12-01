@@ -1181,59 +1181,16 @@ namespace EspritSolidFixture
         private void BrowsePartFile(object sender, EventArgs e)
         {
             PrepareForExtensionCommand();
-            using (var dialog = new OpenFileDialog
+            IReadOnlyList<Esprit.Solid> imported = PartFileImporter.Import(_app, this);
+            if (imported == null) return;
+            if (imported.Count == 1)
             {
-                Title = Localization.T("Seleccionar archivo de pieza"),
-                Filter = Localization.T(
-                    "Archivos CAD compatibles|*.x_t;*.x_b;*.step;*.stp;*.iges;*.igs;*.sat;*.sldprt;*.prt;*.jt;*.stl|Todos los archivos (*.*)|*.*"),
-                CheckFileExists = true,
-                CheckPathExists = true,
-                Multiselect = false,
-                RestoreDirectory = true
-            })
+                _part = SolidChoice.FromSolid(imported[0]);
+                RefreshState();
+            }
+            else if (imported.Count > 1)
             {
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                Esprit.Document document = (Esprit.Document)_app.Document;
-                var existingKeys = new HashSet<string>();
-                for (int index = 1; index <= document.Solids.Count; index++)
-                    existingKeys.Add(Convert.ToString(document.Solids[index].Key));
-
-                try
-                {
-                    document.MergeFile2(dialog.FileName, false);
-                    document.Refresh();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(this,
-                        Localization.T("No se pudo importar el archivo de pieza:\r\n") +
-                        Localization.T(ex.Message), Text, MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                    return;
-                }
-
-                var imported = new List<Esprit.Solid>();
-                for (int index = 1; index <= document.Solids.Count; index++)
-                {
-                    Esprit.Solid solid = document.Solids[index];
-                    if (!existingKeys.Contains(Convert.ToString(solid.Key))) imported.Add(solid);
-                }
-
-                if (imported.Count == 1)
-                {
-                    _part = SolidChoice.FromSolid(imported[0]);
-                    RefreshState();
-                    return;
-                }
-                if (imported.Count > 1)
-                {
-                    BeginPartSelection();
-                    return;
-                }
-
-                MessageBox.Show(this,
-                    Localization.T("El archivo seleccionado no contiene ningún sólido válido."),
-                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                BeginPartSelection();
             }
         }
 

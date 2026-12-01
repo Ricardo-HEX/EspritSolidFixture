@@ -111,108 +111,15 @@ namespace EspritSolidFixture
                 MessageBoxIcon.Information, MessageBoxDefaultButton.Button1);
             if (answer != DialogResult.Yes) return null;
 
-            using (var dialog = new OpenFileDialog
-            {
-                Title = Localization.T("Seleccionar archivo de pieza"),
-                Filter = Localization.T(
-                    "Archivos CAD compatibles|*.x_t;*.x_b;*.step;*.stp;*.iges;*.igs;*.sat;*.sldprt;*.prt;*.jt;*.stl|Todos los archivos (*.*)|*.*"),
-                CheckFileExists = true,
-                CheckPathExists = true,
-                Multiselect = false,
-                RestoreDirectory = true
-            })
-            {
-                if (dialog.ShowDialog(owner) != DialogResult.OK) return null;
-                try
-                {
-                    document.MergeFile2(dialog.FileName, false);
-                    document.Refresh();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(owner,
-                        Localization.T("No se pudo importar el archivo de pieza:\r\n") +
-                        Localization.T(ex.Message),
-                        Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                    return null;
-                }
-            }
-
-            if (document.Solids.Count == 1) return document.Solids[1];
-            if (document.Solids.Count > 1)
+            var imported = PartFileImporter.Import(_app, owner);
+            if (imported == null) return null;
+            if (imported.Count == 1) return imported[0];
+            if (imported.Count > 1)
             {
                 selectImportedPart = true;
                 return null;
             }
-
-            MessageBox.Show(owner,
-                Localization.T("El archivo seleccionado no contiene ningún sólido válido."),
-                Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
             return null;
-        }
-
-        private bool EnsureMachine(Esprit.Document document)
-        {
-            if (EspritSetupAssembler.HasMachine(document)) return true;
-
-            var owner = new EspritWindowOwner(new IntPtr(Convert.ToInt64(_app.HWND)));
-            DialogResult answer = MessageBox.Show(owner,
-                Localization.T("El documento no contiene una máquina.\r\n\r\n" +
-                    "¿Desea seleccionar y montar una máquina ahora?"),
-                Localization.T("Preparación de utillaje"), MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
-            if (answer != DialogResult.Yes) return false;
-
-            string machineFolder = string.Empty;
-            try
-            {
-                machineFolder = _app.Configuration.GetFileDirectory(
-                    EspritConstants.espFileType.espFileTypeMachineSetup);
-            }
-            catch { }
-
-            using (var dialog = new OpenFileDialog
-            {
-                Title = Localization.T("Seleccionar máquina de ESPRIT"),
-                Filter = Localization.T(
-                    "Máquinas ESPRIT (*.mprj)|*.mprj|Todos los archivos (*.*)|*.*"),
-                InitialDirectory = Directory.Exists(machineFolder) ? machineFolder : string.Empty,
-                CheckFileExists = true,
-                CheckPathExists = true,
-                Multiselect = false,
-                RestoreDirectory = true
-            })
-            {
-                if (dialog.ShowDialog(owner) != DialogResult.OK) return false;
-
-                Esprit.MachineSetup setup = document.InitialMachineSetup;
-                try
-                {
-                    setup.BeginEdit();
-                    setup.MachineFileName = dialog.FileName;
-                    setup.EndEdit();
-                    document.Refresh();
-                }
-                catch (Exception ex)
-                {
-                    try { setup.CancelEdit(); } catch { }
-                    MessageBox.Show(owner,
-                        Localization.T("No se pudo montar la máquina seleccionada:\r\n") +
-                        Localization.T(ex.Message),
-                        Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                    return false;
-                }
-            }
-
-            if (EspritSetupAssembler.HasMachine(document)) return true;
-            MessageBox.Show(owner,
-                Localization.T("ESPRIT no reconoció el archivo seleccionado como una máquina válida."),
-                Localization.T("Preparación de utillaje"), MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return false;
         }
 
         private void ActivatePartView()

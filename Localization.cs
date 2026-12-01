@@ -80,10 +80,7 @@ namespace EspritSolidFixture
                 ["Hacia fuera"] = "Outward",
                 ["Esquema superior · Solo previsualización"] =
                     "Top-view diagram · Preview only",
-                ["Geometría real · Vista superior · Solo previsualización"] =
-                    "Actual geometry · Top view · Preview only",
                 ["Vista superior de las garras"] = "Jaw top view",
-                ["Vista simplificada"] = "Simplified view",
                 ["Previsualización superior de las garras"] = "Jaw top-view preview",
                 ["Editar"] = "Edit",
                 ["Eliminar"] = "Remove",
@@ -199,8 +196,6 @@ namespace EspritSolidFixture
                     "ESPRIT machines (*.mprj)|*.mprj|All files (*.*)|*.*",
                 ["Accesorios ESPRIT (*.gdml)|*.gdml|Todos los archivos (*.*)|*.*"] =
                     "ESPRIT accessories (*.gdml)|*.gdml|All files (*.*)|*.*",
-                ["El documento no contiene una máquina.\r\n\r\n¿Desea seleccionar y montar una máquina ahora?"] =
-                    "The document does not contain a machine.\r\n\r\nWould you like to select and mount one now?",
                 ["ESPRIT no reconoció el archivo seleccionado como una máquina válida."] =
                     "ESPRIT did not recognize the selected file as a valid machine.",
                 ["Utillaje CAD combinado"] = "Combined CAD fixture",
