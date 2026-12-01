@@ -106,6 +106,7 @@ namespace EspritSolidFixture
         private StockMode _stockMode = StockMode.Block;
         private string _stockFilePath;
         private string _newMachinePath;
+        private string _mountingMachinePath;
         private bool _hasManualZero;
         private string _jawPreviewFile;
         private List<PointF> _jawGeometryPreview = new List<PointF>();
@@ -467,6 +468,7 @@ namespace EspritSolidFixture
                 Margin = new Padding(0),
                 BackColor = Color.White
             };
+            addActions.Controls.Add(TreeAddButton("Máquina", BrowseMountingMachine));
             addActions.Controls.Add(TreeAddButton("Accesorio", BrowseAccessory));
             addActions.Controls.Add(TreeAddButton("Garras", BrowseJaws));
             _fixtureToolbarButton = TreeAddButton("Utillaje", ToggleFixtureSelection);
@@ -2121,6 +2123,35 @@ namespace EspritSolidFixture
             }
         }
 
+        private void BrowseMountingMachine(object sender, EventArgs e)
+        {
+            PrepareForExtensionCommand();
+            string machineFolder = string.Empty;
+            try
+            {
+                machineFolder = _app.Configuration.GetFileDirectory(
+                    EspritConstants.espFileType.espFileTypeMachineSetup);
+            }
+            catch { }
+
+            using (var dialog = new OpenFileDialog
+            {
+                Title = Localization.T("Seleccionar máquina de ESPRIT"),
+                Filter = Localization.T(
+                    "Máquinas ESPRIT (*.mprj)|*.mprj|Todos los archivos (*.*)|*.*"),
+                InitialDirectory = Directory.Exists(machineFolder) ? machineFolder : string.Empty,
+                CheckFileExists = true,
+                CheckPathExists = true,
+                Multiselect = false,
+                RestoreDirectory = true
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                _mountingMachinePath = dialog.FileName;
+                RefreshState();
+            }
+        }
+
         private void BrowseNewOutputDirectory(object sender, EventArgs e)
         {
             string initialDirectory = GetNewOutputDirectory();
@@ -2799,7 +2830,8 @@ namespace EspritSolidFixture
             StyleCombineButton();
 
             string folder = _fixtures.Count > 0 ? DetermineOutputFolder() : string.Empty;
-            bool reusePreviousPart = CanReusePreviousPart() && _part == null && _stock == null;
+            bool reusePreviousPart = CanReusePreviousPart() && _part == null &&
+                                     _stock == null && HasExistingPart();
             bool stockReady = IsStockReady();
             bool definePartAndStock = _part != null && stockReady;
             bool newFileReady = _destinationFile.Checked &&
@@ -2808,9 +2840,12 @@ namespace EspritSolidFixture
                                 GetNewEspritPath() != null;
             bool zeroReady = (!_zeroManual.Checked || _hasManualZero) &&
                              (!HasMountedJaws() || TryGetGripDepth(out _));
+            bool mountingMachineReady = EspritSetupAssembler.HasMachine(
+                    (Esprit.Document)_app.Document) ||
+                File.Exists(_mountingMachinePath);
             bool ready = (_destinationFile.Checked
                     ? newFileReady
-                    : reusePreviousPart || definePartAndStock) &&
+                    : (reusePreviousPart || definePartAndStock) && mountingMachineReady) &&
                 folder != null && zeroReady;
             _accept.Enabled = ready && !_fixtureSelectionPanel.Visible &&
                               !_zeroEditorPanel.Visible;
@@ -2823,14 +2858,16 @@ namespace EspritSolidFixture
                 SetValidationStatus("Seleccione el punto que se usará como cero de pieza.", false);
             else if (HasMountedJaws() && !TryGetGripDepth(out _))
                 SetValidationStatus("Indique una profundidad de amarre válida.", false);
+            else if (!reusePreviousPart && _part == null)
+                SetValidationStatus("Seleccione el sólido de pieza.", false);
+            else if (!_destinationFile.Checked && !mountingMachineReady)
+                SetValidationStatus("Seleccione una máquina en el árbol de montaje.", false);
             else if (_destinationFile.Checked && !File.Exists(_newMachinePath))
                 SetValidationStatus("Seleccione la máquina del nuevo archivo ESPRIT.", false);
             else if (_destinationFile.Checked && !(_part != null || HasExistingPart()))
                 SetValidationStatus("Seleccione la pieza que se utilizará en el nuevo archivo.", false);
             else if (_destinationFile.Checked && GetNewEspritPath() == null)
                 SetValidationStatus("Indique un nombre y una carpeta válidos para el nuevo archivo.", false);
-            else if (!reusePreviousPart && _part == null)
-                SetValidationStatus("Seleccione el sólido de pieza.", false);
             else if (!reusePreviousPart && !stockReady)
                 SetValidationStatus("Defina o seleccione el bruto.", false);
             else if (folder == null)
@@ -2865,7 +2902,7 @@ namespace EspritSolidFixture
             string machineName = Localization.T("Máquina");
             string machinePath = _destinationFile.Checked && File.Exists(_newMachinePath)
                 ? _newMachinePath
-                : null;
+                : File.Exists(_mountingMachinePath) ? _mountingMachinePath : null;
             if (string.IsNullOrWhiteSpace(machinePath))
             {
                 try { machinePath = ((Esprit.Document)_app.Document).InitialMachineSetup.MachineFileName; }
@@ -3076,7 +3113,8 @@ namespace EspritSolidFixture
                 return;
             }
             string folder = _fixtures.Count > 0 ? DetermineOutputFolder() : string.Empty;
-            bool reusePreviousPart = CanReusePreviousPart() && _part == null && _stock == null;
+            bool reusePreviousPart = CanReusePreviousPart() && _part == null &&
+                                     _stock == null && HasExistingPart();
             bool stockReady = IsStockReady();
             bool definePartAndStock = _part != null && stockReady;
             bool newFile = _destinationFile.Checked;
@@ -3141,6 +3179,7 @@ namespace EspritSolidFixture
                 },
                 NewEspritPath = newEspritPath,
                 NewMachinePath = newFile ? _newMachinePath : null,
+                MountingMachinePath = !newFile ? _mountingMachinePath : null,
                 SelectedPart = newFile ? _part?.Solid : null
             };
             if (newFile)
@@ -3211,6 +3250,10 @@ namespace EspritSolidFixture
             {
                 var document = (Esprit.Document)_app.Document;
                 var assembler = new EspritSetupAssembler(document);
+                if (string.IsNullOrWhiteSpace(pending.NewEspritPath) &&
+                    !EspritSetupAssembler.HasMachine(document) &&
+                    File.Exists(pending.MountingMachinePath))
+                    assembler.ConfigureInitialMachine(pending.MountingMachinePath);
                 if (!string.IsNullOrWhiteSpace(pending.NewEspritPath))
                     assembler.CreateNewPhaseFile(
                         pending.Paths, pending.NewEspritPath, pending.NewMachinePath,
@@ -3786,6 +3829,7 @@ namespace EspritSolidFixture
             public WorkZeroSpec WorkZero { get; set; }
             public string NewEspritPath { get; set; }
             public string NewMachinePath { get; set; }
+            public string MountingMachinePath { get; set; }
             public Esprit.Solid SelectedPart { get; set; }
         }
 

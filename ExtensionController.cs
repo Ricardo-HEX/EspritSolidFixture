@@ -65,13 +65,32 @@ namespace EspritSolidFixture
         {
             if (e.Key != ButtonKey) return;
             e.Handled = true;
+            try
+            {
+                Esprit.Document document = null;
+                try { document = (Esprit.Document)_app.Document; } catch { }
+                if (document == null)
+                {
+                    MessageBox.Show(new EspritWindowOwner(
+                            new IntPtr(Convert.ToInt64(_app.HWND))),
+                        Localization.T("Abra o cree primero un documento ESPRIT."),
+                        Localization.T("Preparación de utillaje"),
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
 
-            Esprit.Document document = null;
-            try { document = (Esprit.Document)_app.Document; } catch { }
-            if (!EnsureMachine(document)) return;
-
-            ActivatePartView();
-            ShowSelectionDialog();
+                ActivatePartView();
+                ShowSelectionDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(new EspritWindowOwner(
+                        new IntPtr(Convert.ToInt64(_app.HWND))),
+                    Localization.T("No se pudo abrir la preparación de utillaje:\r\n") +
+                    Localization.T(ex.Message),
+                    Localization.T("Preparación de utillaje"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private bool EnsureMachine(Esprit.Document document)

@@ -36,6 +36,29 @@ namespace EspritSolidFixture
             }
         }
 
+        public void ConfigureInitialMachine(string machinePath)
+        {
+            if (string.IsNullOrWhiteSpace(machinePath) || !File.Exists(machinePath))
+                throw new FileNotFoundException(
+                    Localization.T("No se encontró la máquina seleccionada."), machinePath);
+            Esprit.MachineSetup setup = _document.InitialMachineSetup;
+            setup.BeginEdit();
+            try
+            {
+                setup.MachineFileName = machinePath;
+                setup.EndEdit();
+                _document.Refresh();
+            }
+            catch
+            {
+                try { setup.CancelEdit(); } catch { }
+                throw;
+            }
+            if (!HasMachine(_document))
+                throw new InvalidOperationException(Localization.T(
+                    "ESPRIT no reconoció el archivo seleccionado como una máquina válida."));
+        }
+
         public void ConfigurePartAndStock(Esprit.Solid partSolid, Esprit.Solid stockSolid)
         {
             if (partSolid == null) throw new ArgumentNullException(nameof(partSolid));

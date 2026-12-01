@@ -97,6 +97,12 @@ namespace EspritSolidFixture
                 ["Nuevo archivo ESPRIT\r\nCrear la siguiente fase"] =
                     "New ESPRIT file\r\nCreate the next phase",
                 ["Máquina"] = "Machine",
+                ["Abra o cree primero un documento ESPRIT."] =
+                    "Open or create an ESPRIT document first.",
+                ["No se pudo abrir la preparación de utillaje:\r\n"] =
+                    "Unable to open Fixture Preparation:\r\n",
+                ["Seleccione una máquina en el árbol de montaje."] =
+                    "Select a machine in the mounting tree.",
                 ["Nombre ESPRIT"] = "ESPRIT name",
                 ["Seleccione una máquina .mprj"] = "Select an .mprj machine",
                 ["Aceptar"] = "OK",
@@ -249,6 +255,7 @@ namespace EspritSolidFixture
                 .Replace("  •  Par exterior 3–4", "  •  Outer pair 3–4")
                 .Replace("  •  Invertidas", "  •  Reversed")
                 .Replace("Amarre ", "Clamping ")
+                .Replace("Cero automático", "Automatic offset")
                 .Replace("No se pudo ", "Unable to ")
                 .Replace("Error al ", "Error while attempting to ");
             return value;
