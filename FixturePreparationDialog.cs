@@ -472,7 +472,33 @@ namespace EspritSolidFixture
             };
             addActions.Controls.Add(TreeAddButton("Máquina", BrowseMountingMachine));
             addActions.Controls.Add(TreeAddButton("Accesorio", BrowseAccessory));
-            addActions.Controls.Add(TreeAddButton("Garras", BrowseJaws));
+            Button jawsButton = TreeAddButton("Garras", BrowseJaws);
+            var jawsMenu = new ContextMenuStrip();
+            jawsMenu.Items.Add(Localization.T("Abrir GDML existente"),
+                CreateFolderBrowseIcon(), BrowseJaws);
+            jawsMenu.Items.Add(new ToolStripSeparator());
+            jawsMenu.Items.Add(Localization.T("Crear desde modelo 3D…"), null,
+                CreateJawsFromModel);
+            jawsMenu.Items.Add(Localization.T("Crear por dimensiones…"), null,
+                CreateJawsFromDimensions);
+            jawsButton.Width = 86;
+            jawsButton.Margin = new Padding(0);
+            var jawsArrow = TreeActionButton("▾", ShowJawsMenu);
+            jawsArrow.AutoSize = false;
+            jawsArrow.Width = 22;
+            jawsArrow.Height = 32;
+            jawsArrow.Margin = new Padding(0);
+            jawsArrow.Padding = new Padding(0);
+            jawsArrow.Tag = jawsMenu;
+            var jawsSplit = new FlowLayoutPanel
+            {
+                Width = 108, Height = 32, Margin = new Padding(0, 0, 6, 0),
+                FlowDirection = FlowDirection.LeftToRight, WrapContents = false,
+                BackColor = Color.White
+            };
+            jawsSplit.Controls.Add(jawsButton);
+            jawsSplit.Controls.Add(jawsArrow);
+            addActions.Controls.Add(jawsSplit);
             _fixtureToolbarButton = TreeAddButton("Utillaje", ToggleFixtureSelection);
             addActions.Controls.Add(_fixtureToolbarButton);
             var editActions = new FlowLayoutPanel
@@ -1460,6 +1486,56 @@ namespace EspritSolidFixture
                 UpdateJawConfigurationControls();
                 RefreshState();
             }));
+        }
+
+        private void ShowJawsMenu(object sender, EventArgs e)
+        {
+            PrepareForExtensionCommand();
+            if (!(sender is Button button) || !(button.Tag is ContextMenuStrip menu)) return;
+            menu.Show(button, new Point(0, button.Height));
+        }
+
+        private bool EnsureJawAccessory()
+        {
+            if (_mountingElements.Any(x => x.Type == MountingElementType.Accessory)) return true;
+            MessageBox.Show(this,
+                Localization.T("Añada primero la mordaza o el accesorio sobre el que se montarán las garras."),
+                Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return false;
+        }
+
+        private void CreateJawsFromModel(object sender, EventArgs e)
+        {
+            PrepareForExtensionCommand();
+            if (!EnsureJawAccessory()) return;
+            string path = JawGdmlExporter.ImportAndExport(_app, this);
+            if (path != null) AddCreatedJaw(path);
+        }
+
+        private void CreateJawsFromDimensions(object sender, EventArgs e)
+        {
+            PrepareForExtensionCommand();
+            if (!EnsureJawAccessory()) return;
+            using (var dialog = new JawDimensionsDialog())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                string path = JawGdmlExporter.CreateParametric((Esprit.Document)_app.Document,
+                    dialog.Definition, this);
+                if (path != null) AddCreatedJaw(path);
+            }
+        }
+
+        private void AddCreatedJaw(string path)
+        {
+            string parentAccessory = _mountingElements
+                .LastOrDefault(item => item.Type == MountingElementType.Accessory)?.FileName;
+            _mountingElements.Add(new MountingElementSpec(
+                MountingElementType.Jaws, path, parentAccessory));
+            _jawInnerPair.Checked = true;
+            _jawNormal.Checked = true;
+            _jawClampInward.Checked = true;
+            UpdateJawConfigurationControls();
+            RefreshState();
         }
 
         private void ToggleFixtureSelection(object sender, EventArgs e)

@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><link rel="stylesheet" href="dimensions.css"></head><body>
+<header><div><b>Crear garra por dimensiones</b><span>Defina la geometría y compruebe el resultado en tiempo real</span></div></header>
+<main><div id="view"><div class="view-tools"><button id="fit">Ajustar vista</button></div><div id="metrics"></div><div class="view-hint">Arrastrar: orbitar · Rueda: zoom · Botón derecho: desplazar</div></div>
+<aside><div class="section-title">IDENTIFICACIÓN</div><label>Nombre<div class="file-name"><input id="name" value="Garra_parametrica"><span>.gdml</span></div></label><p class="path">Ubicación: Fixtures\Garras</p>
+<div class="section-title">DIMENSIONES</div><div class="fields">
+<label>Anchura <span>mm</span><input id="width" type="number" min="0.1" step="0.1" value="30"></label>
+<label>Longitud <span>mm</span><input id="length" type="number" min="0.1" step="0.1" value="60"></label>
+<label>Alto Z <span>mm</span><input id="height" type="number" min="0.1" step="0.1" value="25"></label>
+<label>Nº de niveles <span>1–8</span><input id="levels" type="number" min="1" max="8" step="1" value="2"></label>
+<label>Altura por escalón <span>mm</span><input id="step" type="number" min="0.1" step="0.1" value="5"></label>
+<label>Radio frontal R <span>mm · 0 = plano</span><input id="radius" type="number" min="0" step="0.1" value="0"></label></div>
+<label class="front-choice">Aplicar radio en<select id="front"><option value="low">Último escalón (lado bajo)</option><option value="high">Primer escalón (lado alto)</option></select></label>
+<div class="reference"><b>Referencia de montaje</b><span><i></i>Origen en el centro de la base</span><span><i></i>Z hacia arriba · X hacia atrás</span></div>
+<div class="footer"><p id="status">Geometría válida.</p><div class="actions"><button id="cancel">Cancelar</button><button id="create" class="primary">Crear y añadir</button></div></div></aside></main>
+<script type="module" src="jaw-dimensions.js?v=20261202-5"></script></body></html>
