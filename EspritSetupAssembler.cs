@@ -591,6 +591,13 @@ namespace EspritSolidFixture
 
                 step = "crear la instancia de pieza sobre el accesorio";
                 Esprit.WorkpieceInstance instance = mountingItems.AddWorkpieceInstance();
+                // AddWorkpieceInstance utiliza el origen CAD de la pieza como punto de
+                // montaje. Ese origen puede estar en la punta o incluso fuera del bruto.
+                // Compensamos con el límite inferior del material para que el adaptador
+                // quede siempre en la base (o extremo izquierdo, según la vista) del bruto.
+                step = "referenciar la pieza desde la base del bruto";
+                instance.ZTranslation = instance.ZTranslation -
+                    GetStockMinimumZ(workpiece);
                 if (pendingJawGripTranslation.HasValue)
                     instance.ZTranslation = instance.ZTranslation +
                         pendingJawGripTranslation.Value;
@@ -646,6 +653,32 @@ namespace EspritSolidFixture
                 }
                 throw new InvalidOperationException("Error al " + step + ": " + ex.Message, ex);
             }
+        }
+
+        private static double GetStockMinimumZ(Esprit.Workpiece workpiece)
+        {
+            if (workpiece == null || workpiece.Stocks.Count == 0)
+                throw new InvalidOperationException(
+                    "La pieza de trabajo no contiene un bruto para calcular su referencia.");
+
+            object stock = workpiece.Stocks[1];
+            Esprit.ESPBOUNDINGBOX bounds;
+            if (stock is Esprit.BlockStock blockStock)
+                bounds = blockStock.BoundingBox;
+            else if (stock is Esprit.BarStock barStock)
+                bounds = barStock.BoundingBox;
+            else if (stock is Esprit.SolidStock solidStock)
+                bounds = solidStock.BoundingBox;
+            else if (stock is Esprit.FileStock fileStock)
+                bounds = fileStock.BoundingBox;
+            else
+                throw new InvalidOperationException(
+                    "No se pudo obtener el límite inferior del tipo de bruto configurado.");
+
+            if (double.IsNaN(bounds.MinPointz) || double.IsInfinity(bounds.MinPointz))
+                throw new InvalidOperationException(
+                    "El límite inferior del bruto no es válido.");
+            return bounds.MinPointz;
         }
 
         private static double ReadJawTopZ(string jawFile)

@@ -207,6 +207,12 @@ namespace EspritSolidFixture
                     "The solid bounds could not be calculated for ",
                 ["No se encontró el archivo de bruto seleccionado."] =
                     "The selected stock file was not found.",
+                ["La pieza de trabajo no contiene un bruto para calcular su referencia."] =
+                    "The workpiece does not contain stock from which to calculate its reference.",
+                ["No se pudo obtener el límite inferior del tipo de bruto configurado."] =
+                    "Unable to obtain the lower bound of the configured stock type.",
+                ["El límite inferior del bruto no es válido."] =
+                    "The stock lower bound is not valid.",
                 ["No se encontró la máquina seleccionada."] =
                     "The selected machine was not found.",
                 ["No se pudo recuperar la pieza de trabajo configurada."] =
